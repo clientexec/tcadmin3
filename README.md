@@ -12,7 +12,9 @@ Provisions TCAdmin 3 game servers through the TCAdmin 3 REST API. For TCAdmin 2,
    - **Verify SSL Certificate**: turn off only for a self-signed certificate.
 3. On each package, pick the **Game**, **Location Type** and **Location ID**, and optionally the **Slots**. A location is required unless the Location custom field provides one.
 
-Optional package custom fields (set their names in the server settings) let clients choose the location, server name, RCON password and private password at order time. A package addon named `CUSTOM_<setting>` (for example `CUSTOM_slots`) overrides that package setting.
+Optional package custom fields (set their names in the server settings) let clients choose the location, server name, RCON password and private password at order time. A package addon named `CUSTOM_<setting>` (for example `CUSTOM_slots` or `CUSTOM_memory_limit`) overrides that package setting.
+
+Memory Limit, Disk Space and CPU Limit are optional. Blank uses the TCAdmin default. Changing a client's package sends the new package's limits to TCAdmin; a blank limit leaves the service's current limit unchanged. Limits can't exceed the maximums set on the TCAdmin server.
 
 ## How accounts are linked
 

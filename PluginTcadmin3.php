@@ -24,6 +24,7 @@ class PluginTcadmin3 extends ServerPlugin
     private const USERNAME_MAX_LENGTH = 15;
     private const USERNAME_MAX_ATTEMPTS = 50;
     private const SEARCH_PAGE_SIZE = 500;
+    private const BYTES_PER_MB = 1048576;
     private const LOCATION_FIELDS = [
         'datacenter' => 'datacenterId',
         'region' => 'regionId',
@@ -117,6 +118,24 @@ class PluginTcadmin3 extends ServerPlugin
                         'type' => 'text',
                         'label' => lang('Slots'),
                         'description' => lang('Number of player slots. Leave blank to use the TCAdmin game default.'),
+                        'value' => ''
+                    ],
+                    'memory_limit' => [
+                        'type' => 'text',
+                        'label' => lang('Memory Limit (MB)'),
+                        'description' => lang('Memory limit in MB. Leave blank to use the TCAdmin default.'),
+                        'value' => ''
+                    ],
+                    'disk_space' => [
+                        'type' => 'text',
+                        'label' => lang('Disk Space (MB)'),
+                        'description' => lang('Disk space limit in MB. Leave blank to use the TCAdmin default.'),
+                        'value' => ''
+                    ],
+                    'cpu_limit' => [
+                        'type' => 'text',
+                        'label' => lang('CPU Limit (%)'),
+                        'description' => lang('CPU limit as a percentage, where 100 is one CPU thread. Leave blank to use the TCAdmin default.'),
                         'value' => ''
                     ],
                     'location_type' => [
@@ -540,6 +559,22 @@ class PluginTcadmin3 extends ServerPlugin
             $data['slots'] = (int) $slots;
         }
 
+        // TCAdmin takes memory and disk in bytes and CPU as a percentage
+        $memoryLimit = $this->getLimit($args, 'memory_limit', lang('Memory Limit (MB)'));
+        if ($memoryLimit !== null) {
+            $data['memoryLimit'] = $memoryLimit * self::BYTES_PER_MB;
+        }
+
+        $diskSpace = $this->getLimit($args, 'disk_space', lang('Disk Space (MB)'));
+        if ($diskSpace !== null) {
+            $data['diskSpace'] = $diskSpace * self::BYTES_PER_MB;
+        }
+
+        $cpuLimit = $this->getLimit($args, 'cpu_limit', lang('CPU Limit (%)'));
+        if ($cpuLimit !== null) {
+            $data['cpuLimit'] = $cpuLimit;
+        }
+
         $locationId = $this->parseLocationId($this->getCustomFieldValue($args, $userPackage, 'Location_Custom_Field'));
         if ($locationId === null) {
             $locationId = $this->parseLocationId($this->getOption($args, 'location_id'));
@@ -581,6 +616,27 @@ class PluginTcadmin3 extends ServerPlugin
         }
 
         return (string) ($args['package']['variables'][$key] ?? '');
+    }
+
+    /**
+     * Get a resource limit setting as a whole number
+     *
+     * @param string $label Setting label, for the error message
+     *
+     * @return int|null The limit, or null when blank so TCAdmin uses its default
+     */
+    private function getLimit(array $args, string $key, string $label): ?int
+    {
+        $value = trim($this->getOption($args, $key));
+        if ($value === '') {
+            return null;
+        }
+
+        if (!ctype_digit($value) || (int) $value <= 0) {
+            throw new CE_Exception($this->user->lang('%s must be a whole number greater than 0.', $label));
+        }
+
+        return (int) $value;
     }
 
     /**
